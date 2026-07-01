@@ -3,7 +3,12 @@ name = "warden-acp"
 version = "0.0.0"
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
 
 [dependencies]
+serde_json.workspace = true
 warden-core.workspace = true
 # composes with: warden-mcp (agent<->tool) — ACP's mcp/connect attaches MCP servers; wired at the daemon/hub, not here.

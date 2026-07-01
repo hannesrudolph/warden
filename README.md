@@ -1,22 +1,51 @@
 # warden
 
-A **Rust-purist** unified agent substrate — a SCAFFOLD (shape, not implementation).
+Experimental Rust workspace for a governed agent-execution substrate.
 
-It **composes the best-at pattern per subsystem** from the june/29 teardown of 64+ repos
-(governance ← omnigent/coven, memory ← resonant-lattice, egress/ANN/gateway/sandbox ← coder org,
-orchestration ← windmill, spend ← the hackathon "clamp-the-model" pattern). It does **not** rewrite
-200 repos — it finds the one chokepoint and attaches containment once.
+> **Security status:** this repository is not a production sandbox. Linux
+> namespaces/nftables, bwrap/seccomp, macOS seatbelt, durable ledger storage,
+> JWT/OIDC verification, provider routing, HNSW, and the daemon RPC surface are
+> not implemented. Those paths return explicit `Error::NotImplemented` values.
 
-- **Hub & spokes:** `warden-daemon` = the **hub** (the one spawn chokepoint); every subsystem = a **spoke** under `spokes/`.
-- **The shape / visual map:** [ARCHITECTURE.md](ARCHITECTURE.md)
-- **The manifest = table of contents:** [Cargo.toml](Cargo.toml)
-- **Materialized now (`[✓ stub]`):** `warden-core`, `warden-daemon` (★ the chokepoint), `warden-policy`, `warden-egress`, `warden-memory` — each has real traits/types + `todo!()` bodies + `// PORT FROM:` cites.
-- **Expansion roster (`[· roster]`):** identity, ledger, sandbox, runtime, harness, gateway, ann, orchestrator, spend, acp, cli — specified in the Cargo.toml comments + ARCHITECTURE table.
+The workspace has one hub (`warden-daemon`) and 15 subsystem crates under
+`spokes/`. The daemon library exposes the single supported process-spawn
+chokepoint. Warded execution is the default; unwarded execution requires an
+explicit `ExecutionMode::Unwarded` configuration.
 
-Northstar: everything Rust. Go/TS winners are translated in crate-by-crate; the port-from
-`file:line` sits in each stub's module doc comment, so translation is a lookup, not a redesign.
+## Implemented and tested
 
+- fail-closed policy aggregation: `Deny > Ask > Allow > default Deny`
+- daemon spawn chokepoint ordering and deny/ask short-circuit behavior
+- redaction of tool arguments, runtime environment values, and LLM request bodies
+- issuer-bound 128-bit identity anchors, character validation, and RFC 7636 PKCE S256
+- JSON-RPC id canonicalization and a bounded notification-ordering barrier
+- currency-bound in-memory spend allowlists, budget floors, replay protection, and receipt hashing
+- domain-separated ledger entry hashing with caller-owned metadata removed
+- screen-diff fallback, authority-marker formatting, credential masking, and TCP readiness polling
+- explicit unavailable errors instead of panic stubs
+
+## Not implemented
+
+- real egress confinement (`netns`, DNS interception, nftables)
+- OS sandboxing (`bwrap`, seccomp, seatbelt)
+- persistent ledger/checkpoints and payment settlement
+- HS256/OIDC token verification and JWKS fetching
+- runtime providers, LLM gateway routing, MCP execution, HNSW, and job queues
+- daemon service/RPC transport and functional operator commands
+
+See [CODE-REVIEW.md](CODE-REVIEW.md) for the review findings and residual risk,
+[ARCHITECTURE.md](ARCHITECTURE.md) for boundaries, and
+[ROADMAP.md](ROADMAP.md) for the implementation order.
+
+## Validate
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-targets
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 ```
-cargo build          # builds the 5 anchor stubs (todo!() bodies compile)
-# to expand: cargo new spokes/warden-<x> --lib ; copy an anchor's stub pattern ; add to members
-```
+
+## License
+
+Licensed under either Apache-2.0 or MIT, at your option.

@@ -1,45 +1,48 @@
-# warden — The Plan, A→Z
+# Roadmap
 
-> From wooden cogs to machined parts. [ARCHITECTURE.md](ARCHITECTURE.md) is the *shape*; this is the *order*.
-> One thesis: **compose the best-at pattern per subsystem behind ONE hub chokepoint, shipped as opt-in warded mode.**
+## Completed hardening baseline
 
-## Build order
+- secure warded default with explicit unwarded compatibility mode
+- real, testable daemon spawn chokepoint
+- order-independent fail-closed policy aggregation
+- panic stubs replaced by structured unavailable errors
+- identity, ACP, spend, ledger-hash, redaction, and helper regression tests
+- consistent seven-tier documentation and strict CI validation
 
-### A · Foundation — the seams
-- `warden-core` ✓ · `warden-daemon` (the hub: single spawn chokepoint) · `warden-identity` · `warden-ledger`
-- **done =** a warded turn can be denied/allowed, attributed to a familiar, and durably recorded — even with `todo!()` organs.
-- port: coven `pty_runner.rs:307` · coven familiar · cyberware/cortex-governor hash-chained ledger
+## Phase 1: prove one contained Linux process
 
-### B · Governance — deep anchor #1
-- `warden-policy` · `warden-spend`
-- **done =** fail-closed tri-state policy gates every `ActionRequest`; the money number is code-owned, the LLM only scores.
-- port: omnigent `engine.py:230-358` · arbiter/cyberware/pio "clamp-the-model"
+1. Implement an exact host/tool allowlist policy with one-time approval grants.
+2. Port and test `bwrap` plus seccomp command wrapping.
+3. Port the `netns`/nftables/DNS egress jail and orphan cleanup.
+4. Wire a concrete harness command through the daemon chokepoint.
+5. Add rootless Linux integration tests that prove blocked raw sockets, DNS, and child egress.
 
-### C · Containment
-- `warden-egress` (lightest — httpjail is already Rust) · `warden-sandbox` · `warden-runtime`
-- **done =** a warded child runs inside netns+DNAT egress + an OS sandbox, on a chosen backend (local → coder workspace).
-- port: coder/httpjail · omnigent bwrap/seatbelt + coder/portabledesktop · mux `Runtime.ts` + coder/coder
+**Exit criterion:** a warded child can access one allowlisted destination and
+cannot reach a non-allowlisted IP or hostname through direct sockets, DNS, or a
+descendant process.
 
-### D · Harness & wire
-- `warden-harness` · `warden-acp` · `warden-gateway`
-- **done =** N agent CLIs behind one adapter (stream-json / PTY / screen-scrape); ACP wire; a governance-first LLM gateway.
-- port: coven `harness.rs` + agentapi + omnigent · coder/acp-go-sdk · coder/aibridge + 9router
+## Phase 2: durable governance
 
-### E · Memory — deep anchor #2
-- `warden-ann` (real HNSW) · `warden-memory` (cycle-decay + attestation + authority marker, over `warden-ann`)
-- **done =** trust-first memory: forgets on disuse, drops fabricated specifics, enforces pinned authority (40%→100%).
-- port: coder/hnsw `graph.go:82-202` · resonant-lattice `store_dream/attestation/recall`
+1. Implement SQLite ledger transactions and an independently protected checkpoint.
+2. Record policy decisions before and after execution with a stable canonical encoding.
+3. Add crash/torn-write, edit/recompute, tail-deletion, and multi-process contention tests.
+4. Implement short-lived, single-use approval grants bound to the exact action digest.
 
-### F · Work & surface
-- `warden-orchestrator` · `warden-cli` · (cockpit GUI = external TS/Tauri, the coven-cave analog)
-- **done =** a durable job/flow queue; an operator can drive the whole substrate from a terminal.
-- port: windmill (already Rust — adapt) · coven cli
+## Phase 3: identity and protocol
 
-### Z · Integration
-- Wire every spoke through the hub; run an end-to-end warded turn; add checkpoint/durability. Then the **halcynoia seam** — a spoke could stream substrate events over MoQ (see below).
+1. Implement HS256 verification with issuer/audience/expiry/reserved-subject checks.
+2. Implement OIDC discovery, bounded JWKS caching, algorithm pinning, and key rotation.
+3. Build the ACP stdio transport around the existing id and notification primitives.
+4. Add malformed-token, key-confusion, oversized-input, disconnect, and timeout tests.
 
-## Status (live)
-`core` + `daemon` + `policy` + `egress` + `spend` + `memory` + `acp` = stub ✓ · `identity` · `ledger` · `sandbox` · `runtime` · `harness` · `gateway` · `ann` · `orchestrator` · `cli` = **materializing** (one agent per spoke, reading its source repo). Members get finalized when the pass lands.
+## Phase 4: runtimes, gateway, and harnesses
 
-## Adjacent projects — separate repos, linked (NOT in this workspace)
-- **halcynoia** — Solana realtime × MoQ remix → https://github.com/YogiSotho/halcynoia
+Implement each provider behind the existing interfaces with no fallback from an
+isolated backend to `Local`. Validate credential stripping, prompt/body redaction,
+MCP tool namespacing, provider cooldowns, process cleanup, and secret handling.
+
+## Phase 5: memory, ANN, queue, and operator surface
+
+Implement bounded HNSW persistence, durable memory/attestation, the transactional
+job queue, daemon RPC transport, and functional CLI commands. Add fuzzing and
+property tests before marking any wire or persistence format stable.

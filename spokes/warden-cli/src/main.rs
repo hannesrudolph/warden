@@ -1,69 +1,134 @@
-//! warden-cli — the operator CLI (`wardenctl`).  The human seam onto the daemon.
+//! Minimal operator CLI parser.
 //!
-//! PORT FROM: coven crates/coven-cli  (ALREADY RUST — port the SHAPE, not clap)
-//!   - src/main.rs:68-244    the `Command` subcommand enum (Doctor · Sessions · Adapter ...)
-//!   - src/main.rs:377-476   `run_cli` — the one `match cli.command` dispatch table
-//!   - src/main.rs:415-427   Sessions {list,json} -> tui::sessions::run_command
-//!   - src/main.rs:452       Attach { session_id } -> attach_session (session attach seam)
-//!   - src/main.rs:714-782   run_doctor — store · daemon · harness · familiars readiness sweep
-//!   - src/main.rs:828-861   adapter list -> spoke/adapter roster (rename adapter->spoke here)
-//! ANALYSIS: ../../analysis/coven-cave.md — the daemon is the brain; the CLI/GUI only PROXY it.
-//!
-//! Divergence from coven: NO clap (std-only arg parse), and this CLI is warded —
-//! `policy test` dry-runs an ActionRequest through the daemon's PolicyEngine so an
-//! operator can see ALLOW/DENY/ASK before a real spawn.  Never executes; it asks.
-#![allow(dead_code, unused)]
+//! Daemon RPCs are not implemented; recognized commands return explicit
+//! unavailable errors instead of panicking.
 
-use warden_core::{ActionRequest, HarnessId, Result, SessionId, Verdict, WardedConfig};
+use warden_core::{Error, Result, SessionId};
 
-/// Parsed operator invocation — the `wardenctl <verb> <noun>` sketch.
-/// Every arm is a daemon RPC or a local readiness probe; none spawn directly.
+const USAGE: &str = "\
+wardenctl commands:
+  doctor
+  session list
+  session attach <session-id>
+  policy show
+  policy test <action-json>
+  spoke list";
+
+#[derive(Debug, PartialEq, Eq)]
 enum Cmd {
+    Help,
     Session(SessionVerb),
     Policy(PolicyVerb),
     Spoke(SpokeVerb),
     Doctor,
 }
 
+#[derive(Debug, PartialEq, Eq)]
 enum SessionVerb {
     List,
-    Attach(SessionId), // -> daemon replay/follow seam (coven main.rs:452)
+    Attach(SessionId),
 }
 
+#[derive(Debug, PartialEq, Eq)]
 enum PolicyVerb {
-    Show,           // dump the active fail-closed layer stack + WardedConfig
-    Test(String),   // dry-run one ActionRequest -> Verdict; ALLOW/DENY/ASK, no spawn
+    Show,
+    Test(String),
 }
 
+#[derive(Debug, PartialEq, Eq)]
 enum SpokeVerb {
-    List, // roster of loaded spokes + readiness (coven `adapter list`, main.rs:836)
+    List,
 }
 
 fn main() {
-    // std-only parse (coven uses clap; a spoke stays external-crate-free).
     let argv: Vec<String> = std::env::args().skip(1).collect();
     match parse(&argv).and_then(dispatch) {
         Ok(()) => {}
-        Err(e) => {
-            eprintln!("wardenctl: {e:?}");
+        Err(error) => {
+            eprintln!("wardenctl: {error}");
             std::process::exit(1);
         }
     }
 }
 
-/// Hand-rolled arg parse over `std::env::args` — no clap in a spoke.
-fn parse(_argv: &[String]) -> Result<Cmd> {
-    todo!("port coven Cli::parse shape: verb+noun -> Cmd; --help/usage on empty or bad args")
+fn parse(argv: &[String]) -> Result<Cmd> {
+    let parts: Vec<_> = argv.iter().map(String::as_str).collect();
+    match parts.as_slice() {
+        [] | ["help"] | ["--help"] | ["-h"] => Ok(Cmd::Help),
+        ["doctor"] => Ok(Cmd::Doctor),
+        ["session", "list"] => Ok(Cmd::Session(SessionVerb::List)),
+        ["session", "attach", session] if !session.trim().is_empty() => Ok(Cmd::Session(
+            SessionVerb::Attach(SessionId((*session).to_owned())),
+        )),
+        ["policy", "show"] => Ok(Cmd::Policy(PolicyVerb::Show)),
+        ["policy", "test", action] if !action.trim().is_empty() => {
+            Ok(Cmd::Policy(PolicyVerb::Test((*action).to_owned())))
+        }
+        ["spoke", "list"] => Ok(Cmd::Spoke(SpokeVerb::List)),
+        _ => Err(Error::InvalidInput(format!(
+            "unrecognized command\n\n{USAGE}"
+        ))),
+    }
 }
 
-/// The single dispatch table — mirrors coven `run_cli`'s `match cli.command`.
-fn dispatch(cmd: Cmd) -> Result<()> {
-    match cmd {
-        Cmd::Session(SessionVerb::List) => todo!("RPC daemon session ledger -> table/json"),
-        Cmd::Session(SessionVerb::Attach(_s)) => todo!("attach: replay + follow live session"),
-        Cmd::Policy(PolicyVerb::Show) => todo!("print active PolicyEngine layers + WardedConfig"),
-        Cmd::Policy(PolicyVerb::Test(_a)) => todo!("dry-run ActionRequest -> Verdict, print card"),
-        Cmd::Spoke(SpokeVerb::List) => todo!("query daemon for loaded spokes + readiness marks"),
-        Cmd::Doctor => todo!("port run_doctor: socket · policy · egress · memory readiness sweep"),
+fn dispatch(command: Cmd) -> Result<()> {
+    match command {
+        Cmd::Help => {
+            println!("{USAGE}");
+            Ok(())
+        }
+        Cmd::Session(SessionVerb::List) => Err(Error::NotImplemented("daemon session-list RPC")),
+        Cmd::Session(SessionVerb::Attach(_)) => {
+            Err(Error::NotImplemented("daemon session-attach RPC"))
+        }
+        Cmd::Policy(PolicyVerb::Show) => Err(Error::NotImplemented("daemon policy-show RPC")),
+        Cmd::Policy(PolicyVerb::Test(_)) => Err(Error::NotImplemented("daemon policy-test RPC")),
+        Cmd::Spoke(SpokeVerb::List) => Err(Error::NotImplemented("daemon spoke-list RPC")),
+        Cmd::Doctor => Err(Error::NotImplemented("daemon readiness RPC")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse, Cmd, PolicyVerb, SessionVerb, SpokeVerb};
+    use warden_core::SessionId;
+
+    fn args(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_owned()).collect()
+    }
+
+    #[test]
+    fn empty_arguments_show_help() {
+        assert_eq!(parse(&[]).expect("empty command is help"), Cmd::Help);
+    }
+
+    #[test]
+    fn supported_commands_parse_without_panicking() {
+        assert_eq!(
+            parse(&args(&["session", "list"])).expect("session list"),
+            Cmd::Session(SessionVerb::List)
+        );
+        assert_eq!(
+            parse(&args(&["session", "attach", "s-1"])).expect("session attach"),
+            Cmd::Session(SessionVerb::Attach(SessionId("s-1".to_owned())))
+        );
+        assert_eq!(
+            parse(&args(&["policy", "show"])).expect("policy show"),
+            Cmd::Policy(PolicyVerb::Show)
+        );
+        assert_eq!(
+            parse(&args(&["policy", "test", "{}"])).expect("policy test"),
+            Cmd::Policy(PolicyVerb::Test("{}".to_owned()))
+        );
+        assert_eq!(
+            parse(&args(&["spoke", "list"])).expect("spoke list"),
+            Cmd::Spoke(SpokeVerb::List)
+        );
+    }
+
+    #[test]
+    fn malformed_commands_return_an_error() {
+        assert!(parse(&args(&["session", "attach"])).is_err());
+        assert!(parse(&args(&["unknown"])).is_err());
     }
 }

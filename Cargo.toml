@@ -1,57 +1,51 @@
-# warden — a Rust-purist unified agent substrate  (SCAFFOLD / SHAPE ONLY)
-#
-# NORTHSTAR: everything in Rust. The Go/TS "best-at" winners from the june/29
-# teardown corpus get ported crate-by-crate. This workspace is a STUB you expand —
-# the members list below IS the table of contents. Full map + port-from sources
-# + data-flow: ./ARCHITECTURE.md
-#
-# name `warden` = placeholder (ward → warden; the warded-execution core). Rename freely.
+# warden - experimental Rust agent-governance workspace.
+# See README.md and ARCHITECTURE.md for the implemented/unavailable split.
 
 [workspace]
 resolver = "2"
 members = [
-  # ── tier 0 · CORE ────────────────────────────────────────────────────────────
-  "spokes/warden-core",     # shared vocab: SessionId · FamiliarId · Verdict · events · wire
-  "spokes/warden-daemon",   # ★ THE single spawn chokepoint + warded-mode wiring   (coven pty_runner.rs:307)
-  # ── tier 1 · GOVERNANCE (deep anchor #1) ─────────────────────────────────────
-  "spokes/warden-policy",   # fail-closed tri-state ALLOW/DENY/ASK + approval cards (omnigent engine.py)
-  "spokes/warden-identity", # portable first-class "familiar" identity, fail-closed (omnigent auth + coven familiar)
-  "spokes/warden-ledger",   # durable tamper-evident policy/event ledger (cortex-governor/cyberware hash-chain)
-  # ── tier 2 · CONTAINMENT ─────────────────────────────────────────────────────
-  "spokes/warden-egress",   # strong-tier netns+DNAT egress jail  (coder/httpjail — already Rust)
-  "spokes/warden-sandbox",  # bwrap+seccomp / seatbelt + supervision (omnigent + coder/portabledesktop)
-  "spokes/warden-runtime",  # exec-env backends local/docker/coder/daytona/modal (mux + coder/coder)
-  # ── tier 3 · MONEY ───────────────────────────────────────────────────────────
-  "spokes/warden-spend",    # deterministic spend gate: LLM scores, code pays  (arbiter/cyberware/pio)
-  # ── tier 4 · MEMORY (deep anchor #2) ─────────────────────────────────────────
-  "spokes/warden-memory",   # cycle-decay + 2-channel attestation + authority marker (resonant-lattice)
-  "spokes/warden-ann",      # real sub-linear HNSW index substrate (coder/hnsw)
-  # ── tier 5 · PROTOCOL ────────────────────────────────────────────────────────
-  "spokes/warden-acp",      # ACP wire: ordered-notification barrier + JSON-RPC id keying (coder/acp-go-sdk)
-  # ── tier 6 · HARNESS-ABSTRACTION ─────────────────────────────────────────────
-  "spokes/warden-harness",  # one contract over N agent CLIs: stream-json · PTY · screen-scrape (coven+agentapi+omnigent)
-  "spokes/warden-gateway",  # LLM gateway: central-key + masked usage + MCP inject (coder/aibridge + 9router)
-  # ── tier 7 · WORK ────────────────────────────────────────────────────────────
-  "spokes/warden-orchestrator", # postgres/sqlite-queue job/flow FSM + nsjail (windmill — Rust-native)
-  # ── tier 8 · SURFACE ─────────────────────────────────────────────────────────
-  "spokes/warden-cli",      # operator CLI `wardenctl` (coven cli)
+  # tier 0 - CORE
+  "spokes/warden-core",     # shared vocabulary, secure execution mode, redaction
+  "spokes/warden-daemon",   # single tested process-spawn chokepoint API
+  # tier 1 - GOVERNANCE
+  "spokes/warden-policy",   # fail-closed tri-state policy aggregation
+  "spokes/warden-identity", # identity derivation and unavailable resolver interfaces
+  "spokes/warden-ledger",   # ledger contracts and hash-chain primitive
+  # tier 2 - CONTAINMENT
+  "spokes/warden-egress",   # unavailable strong egress-jail interface
+  "spokes/warden-sandbox",  # unavailable OS sandbox interfaces + TCP readiness
+  "spokes/warden-runtime",  # unavailable execution-backend interfaces
+  # tier 3 - HARNESS + WIRE
+  "spokes/warden-harness",  # harness contract and bounded screen-diff fallback
+  "spokes/warden-gateway",  # gateway interfaces and credential/body redaction
+  "spokes/warden-acp",      # JSON-RPC id keys and notification barrier
+  # tier 4 - MEMORY
+  "spokes/warden-memory",   # unavailable memory store + authority marker
+  "spokes/warden-ann",      # unavailable bounded HNSW interface
+  # tier 5 - WORK
+  "spokes/warden-orchestrator", # unavailable typed durable-queue interface
+  "spokes/warden-spend",    # tested in-memory spend authorization and receipts
+  # tier 6 - SURFACE
+  "spokes/warden-cli",      # parser/help; daemon RPC commands unavailable
 ]
-
-# ── EXPANSION ROSTER — cargo-new these next; full specs in ARCHITECTURE.md ──────
-#  spokes/warden-identity      portable first-class "familiar" identity              coven familiar contract
-#  spokes/warden-ledger        durable harness-agnostic policy/event ledger (SQLite) coven + hermes-plus-substrate
-#  spokes/warden-sandbox       bwrap+seccomp / seatbelt + process supervision        omnigent + coder/portabledesktop   GO→PORT
-#  spokes/warden-runtime       exec-env backends local/docker/coder/daytona/modal    mux + coder/coder                  GO/TS→PORT
-#  spokes/warden-gateway       LLM gateway: central-key · masked usage · MCP inject   coder/aibridge + 9router           GO→PORT
-#  spokes/warden-ann           real sub-linear HNSW index substrate                  coder/hnsw  (~1k Go LOC)           GO→PORT
-#  spokes/warden-orchestrator  postgres/sqlite-queue job/flow FSM + nsjail           windmill                          RUST-NATIVE
-#  spokes/warden-spend         deterministic spend gate (LLM scores, code pays)      arbiter/cyberware/pio + Authari    PATTERN
-#  spokes/warden-cli           operator CLI (bin)                                    coven cli
-#  (surface: a cockpit GUI = the coven-cave analog — TS/Tauri, intentionally OUTSIDE this Rust workspace)
 
 [workspace.package]
 edition = "2021"
 license = "MIT OR Apache-2.0"
+publish = false
+repository = "https://github.com/YogiSotho/warden"
 
 [workspace.dependencies]
+base64 = "0.22.1"
+serde_json = "1.0.140"
+sha2 = "0.10.9"
 warden-core = { path = "spokes/warden-core" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
