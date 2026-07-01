@@ -42,5 +42,4 @@
 `core` + `daemon` + `policy` + `egress` + `spend` + `memory` + `acp` = stub ✓ · `identity` · `ledger` · `sandbox` · `runtime` · `harness` · `gateway` · `ann` · `orchestrator` · `cli` = **materializing** (one agent per spoke, reading its source repo). Members get finalized when the pass lands.
 
 ## Adjacent projects — separate repos, linked (NOT in this workspace)
-- **halcynoia** — Solana realtime × MoQ remix → `E:\daily\2026\june\halcynoia\CONCEPT.md`
-- **creative / narrative universe** → `…\canonical5\docs\Mrrrglglglgl!` (worldbuilding; its own track)
+- **halcynoia** — Solana realtime × MoQ remix → https://github.com/YogiSotho/halcynoia

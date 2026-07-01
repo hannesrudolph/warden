@@ -15,7 +15,7 @@
 //!   - cyberware  infra/cwp/ledger.py:184-203      durable_append: ONE flock across
 //!       {read tip -> compute prev+seq -> heal torn tail -> append -> fsync}; O(1) in depth,
 //!       torn-tail recovery (analysis2/cyberware.md §steal-worthy: "a JSONL file IS the ledger").
-//!   - coven  durable JSONL event ledger (canonical5 c3e0015) + hermes-plus-substrate receipt
+//!   - coven  durable JSONL event ledger + hermes-plus-substrate receipt
 //!       ledger — the "record every decision as an append-only event" shape this generalizes.
 #![allow(dead_code, unused)]
 

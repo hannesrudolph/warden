@@ -7,6 +7,10 @@
 *.pem
 *.key
 
+# Internal handoff / audit notes (contain local workspace paths — kept local, not published)
+/HANDOFF.md
+/CONSISTENCY-AUDIT.md
+
 # OS / editor cruft
 .DS_Store
 Thumbs.db
