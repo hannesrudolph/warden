@@ -1,0 +1,11 @@
+[package]
+name = "warden-gateway"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+warden-core.workspace = true
+# cross-spoke (composed at the daemon/hub, NOT depended on here):
+#   warden-policy   — the ASK gate for injected tools + spend caps on masked usage
+#   warden-ledger   — durable per-user token/prompt usage records

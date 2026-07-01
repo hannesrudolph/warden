@@ -1,0 +1,12 @@
+[package]
+name = "warden-identity"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+warden-core.workspace = true
+# NO other spoke deps — this is a HUB-AND-SPOKE star. The daemon composes
+# identity → policy (a resolved FamiliarId keys the omnigent ownership/level
+# checks) and identity → ledger (attribution). std-only otherwise; a real
+# build pulls argon2 + jsonwebtoken + a JWKS client, kept out of the vocab.

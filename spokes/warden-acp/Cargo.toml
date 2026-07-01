@@ -1,0 +1,9 @@
+[package]
+name = "warden-acp"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+warden-core.workspace = true
+# composes with: warden-mcp (agent<->tool) — ACP's mcp/connect attaches MCP servers; wired at the daemon/hub, not here.
